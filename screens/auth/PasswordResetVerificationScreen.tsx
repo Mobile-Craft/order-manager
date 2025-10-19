@@ -166,6 +166,7 @@ export default function PasswordResetVerificationScreen({
             {code.map((digit, index) => (
               <TextInput
                 key={index}
+                testID={`code-input-${index}`}
                 ref={(ref) => {
                   inputRefs.current[index] = ref;
                 }}

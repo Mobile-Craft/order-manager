@@ -125,7 +125,9 @@ export default function EmailConfirmationScreen({
             {code.map((digit, index) => (
               <TextInput
                 key={index}
-                ref={(ref) => (inputRefs.current[index] = ref)}
+                ref={(ref) => {
+                  inputRefs.current[index] = ref;
+                }}
                 style={[styles.codeInput, digit && styles.codeInputFilled]}
                 value={digit}
                 onChangeText={(value) => handleCodeChange(value, index)}

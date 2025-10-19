@@ -145,6 +145,7 @@ export default function NewPasswordScreen({
               <TouchableOpacity
                 style={styles.eyeButton}
                 onPress={() => setShowPassword(!showPassword)}
+                testID="eye-button"
               >
                 {showPassword ? (
                   <EyeOff size={20} color="#9CA3AF" />
@@ -171,6 +172,7 @@ export default function NewPasswordScreen({
               <TouchableOpacity
                 style={styles.eyeButton}
                 onPress={() => setShowConfirmPassword(!showConfirmPassword)}
+                testID="eye-button"
               >
                 {showConfirmPassword ? (
                   <EyeOff size={20} color="#9CA3AF" />

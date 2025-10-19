@@ -1,0 +1,10 @@
+{
+  "low": true,
+  "moderate": true,
+  "high": false,
+  "critical": false,
+  "allowlist": [],
+  "report-type": "full",
+  "package-manager": "npm",
+  "output-format": "text"
+}

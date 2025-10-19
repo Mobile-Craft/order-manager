@@ -123,7 +123,7 @@ function orderReducer(state: OrderState, action: OrderAction): OrderState {
     case 'MOVE_TO_DELIVERED':
       return {
         ...state,
-        activeOrders: state.activeOrders.filter(order => order.id !== action.payload.orderId),
+        activeOrders: state.activeOrders.filter(order => order.id !== parseInt(action.payload.orderId)),
         deliveredOrders: [action.payload.updatedOrder, ...state.deliveredOrders],
       };
 
