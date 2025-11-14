@@ -162,22 +162,36 @@ export function OrderProvider({ children }: { children: ReactNode }) {
   // Cargar órdenes iniciales
   useEffect(() => {
     loadNotificationSound();
-    loadOrders();
-  }, []);
+    if (user?.business?.id) {
+      loadOrders();
+    }
+  }, [user?.business?.id]);
 
   // Suscripción en tiempo real
   useEffect(() => {
+    if (!user?.business?.id) return;
+
+    console.log('🔄 Setting up realtime subscription for business:', user.business.id);
+
     const ordersSubscription = supabase
-      .channel('orders_changes')
+      .channel(`orders_changes_${user.business.id}`)
       .on(
         'postgres_changes',
         {
           event: '*',
           schema: 'public',
           table: 'orders',
+          filter: `business_id=eq.${user.business.id}`,
         },
         (payload) => {
-          console.log('Order change received:', payload);
+          console.log('========================================');
+          console.log('🔔 Order change received for business:', user.business.id);
+          console.log('Event:', payload.eventType);
+          if (payload.new && 'business_id' in payload.new) {
+            console.log('Order Business ID:', payload.new.business_id);
+            console.log('Matches current business:', payload.new.business_id === user.business.id ? '✅ YES' : '❌ NO');
+          }
+          console.log('========================================');
           playNotificationSound();
           loadOrders();
         }
@@ -185,9 +199,10 @@ export function OrderProvider({ children }: { children: ReactNode }) {
       .subscribe();
 
     return () => {
+      console.log('🔄 Cleaning up realtime subscription for business:', user.business.id);
       supabase.removeChannel(ordersSubscription);
     };
-  }, []);
+  }, [user?.business?.id]);
 
   async function playNotificationSound() {
     try {
@@ -201,12 +216,14 @@ export function OrderProvider({ children }: { children: ReactNode }) {
 
   const loadOrders = async () => {
     if (!user?.business?.id) {
+      console.log('⚠️ No business ID available, skipping order load');
       dispatch({ type: 'SET_LOADING', payload: false });
       return;
     }
 
     try {
-      console.log('Loading orders from Supabase...');
+      console.log('========================================');
+      console.log('📥 Loading orders for business:', user.business.id);
 
       // Órdenes activas (no entregadas)
       const { data: activeOrders, error: activeError } = await supabase
@@ -217,7 +234,7 @@ export function OrderProvider({ children }: { children: ReactNode }) {
         .order('created_at', { ascending: true });
 
       if (activeError) {
-        console.error('Error loading active orders:', activeError);
+        console.error('❌ Error loading active orders:', activeError);
         throw activeError;
       }
 
@@ -230,14 +247,24 @@ export function OrderProvider({ children }: { children: ReactNode }) {
         .order('delivered_at', { ascending: false });
 
       if (deliveredError) {
-        console.error('Error loading delivered orders:', deliveredError);
+        console.error('❌ Error loading delivered orders:', deliveredError);
         throw deliveredError;
       }
 
-      console.log('Orders loaded successfully:', {
+      console.log('✅ Orders loaded successfully:', {
+        businessId: user.business.id,
         active: activeOrders?.length || 0,
         delivered: deliveredOrders?.length || 0
       });
+
+      // Log de cada orden para verificar business_id
+      if (activeOrders && activeOrders.length > 0) {
+        console.log('📋 Active orders:');
+        activeOrders.forEach((order, i) => {
+          console.log(`  ${i + 1}. ${order.order_code} - ${order.customer_name} (${order.business_id})`);
+        });
+      }
+      console.log('========================================');
 
       dispatch({
         type: 'SET_ORDERS',
@@ -247,7 +274,7 @@ export function OrderProvider({ children }: { children: ReactNode }) {
         },
       });
     } catch (error) {
-      console.error('Error loading orders:', error);
+      console.error('❌ Error loading orders:', error);
     } finally {
       dispatch({ type: 'SET_LOADING', payload: false });
     }
@@ -272,6 +299,12 @@ export function OrderProvider({ children }: { children: ReactNode }) {
         order_code: ''
       };
 
+      console.log('========================================');
+      console.log('📝 Creating order for business:', user.business.id);
+      console.log('Customer:', customerName);
+      console.log('Items:', items.length);
+      console.log('Total:', total);
+
       const { data, error } = await supabase
         .from('orders')
         .insert([newOrder])
@@ -280,9 +313,14 @@ export function OrderProvider({ children }: { children: ReactNode }) {
 
       if (error) throw error;
 
-      // La suscripción en tiempo real actualizará el estado
+      console.log('✅ Order created:', data.order_code, '(ID:', data.id, ')');
+      console.log('Order business_id:', data.business_id);
+      console.log('========================================');
+
+      // Actualizar el estado local inmediatamente
+      dispatch({ type: 'ADD_ORDER', payload: data });
     } catch (error) {
-      console.error('Error adding order:', error);
+      console.error('❌ Error adding order:', error);
       throw error;
     }
   };
